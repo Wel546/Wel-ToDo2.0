@@ -178,6 +178,112 @@
       </form>
     </div>
 
+    <!-- Modal Detalhes / Edição da Tarefa -->
+    <div id="modalDetalhes" class="modal modal-detalhes">
+      <form onsubmit="salvarEdicaoTarefa(event)">
+        <h3>
+          Detalhes da tarefa
+          <box-icon name='x-circle' onclick="fecharModalDetalhes()"></box-icon>
+        </h3>
+
+        <div class="detalhes-info">
+          <div class="detalhe-item">
+            <span class="detalhe-rotulo">Criada em</span>
+            <span class="detalhe-valor" id="infoCriadaEm"></span>
+          </div>
+          <div class="detalhe-item">
+            <span class="detalhe-rotulo">Última atualização</span>
+            <span class="detalhe-valor" id="infoAtualizadaEm"></span>
+          </div>
+          <div class="detalhe-item">
+            <span class="detalhe-rotulo">Concluída em</span>
+            <span class="detalhe-valor" id="infoConcluidaEm"></span>
+          </div>
+          <div class="detalhe-item">
+            <span class="detalhe-rotulo">Fixada no topo</span>
+            <span class="detalhe-valor" id="infoFixada"></span>
+          </div>
+          <div class="detalhe-item">
+            <span class="detalhe-rotulo">Ações registradas</span>
+            <span class="detalhe-valor" id="infoTotalAcoes"></span>
+          </div>
+        </div>
+
+        <hr>
+
+        <label for="editTitulo">Título *</label>
+        <input type="text" id="editTitulo" required>
+
+        <!-- Dropdown Customizado: Prioridade -->
+        <div class="filtro-grupo">
+          <label for="editPrioridade">Prioridade *</label>
+          <select id="editPrioridade" style="display: none;">
+            <option value="baixa">Baixa</option>
+            <option value="media" selected>Média</option>
+            <option value="alta">Alta</option>
+          </select>
+
+          <div class="dropdown-custom">
+            <div class="dropdown-trigger" tabindex="0">
+              <span>Média</span>
+              <span class="seta">▼</span>
+            </div>
+            <div class="dropdown-menu">
+              <div class="dropdown-item" data-value="baixa">Baixa</div>
+              <div class="dropdown-item ativo" data-value="media">Média</div>
+              <div class="dropdown-item" data-value="alta">Alta</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dropdown Customizado: Status -->
+        <div class="filtro-grupo" style="margin-top: 15px;">
+          <label for="editStatus">Status *</label>
+          <select id="editStatus" style="display: none;">
+            <option value="pendente" selected>⌬ Pendente</option>
+            <option value="em_andamento">ꆜ Em andamento</option>
+          </select>
+
+          <div class="dropdown-custom">
+            <div class="dropdown-trigger" tabindex="0">
+              <span>⌬ Pendente</span>
+              <span class="seta">▼</span>
+            </div>
+            <div class="dropdown-menu">
+              <div class="dropdown-item ativo" data-value="pendente">⌬ Pendente</div>
+              <div class="dropdown-item" data-value="em_andamento">ꆜ Em andamento</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="checkbox-container" style="margin-top: 15px;">
+          <input type="checkbox" id="editConcluida">
+          <span>Concluída</span>
+        </div>
+
+        <label for="editDescricao" style="margin-top: 15px; display: block;">Descrição *</label>
+        <textarea id="editDescricao" required></textarea>
+
+        <label for="editObservacao">Observação</label>
+        <textarea id="editObservacao"></textarea>
+
+        <hr>
+
+        <h5 class="detalhes-titulo-secao">Ações realizadas:</h5>
+        <div id="listaAcoesDetalhe"></div>
+
+        <input
+          type="text"
+          id="novaAcaoDetalhe"
+          placeholder="Descreva a nova ação..."
+          onkeydown="if (event.key === 'Enter') { event.preventDefault(); adicionarAcaoDetalhe(); }"
+        >
+        <button type="button" style="background-color: #747d8c; margin-bottom: 10px;" onclick="adicionarAcaoDetalhe()">+ Nova ação</button>
+
+        <button type="submit">Salvar alterações</button>
+      </form>
+    </div>
+
     <!-- Modal Nova Ação -->
     <div id="modalAcao" class="modal">
       <form onsubmit="salvarNovaAcao(event)">

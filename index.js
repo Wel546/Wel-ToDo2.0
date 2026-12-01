@@ -16,9 +16,12 @@ const mensagemObservacao = document.getElementById("mensagemObservacao");
 const ordenarPor = document.getElementById("ordenarPor");
 const filtrarPrioridade = document.getElementById("filtrarPrioridade");
 const filtrarStatus = document.getElementById("filtrarStatus");
+const modalDetalhes = document.getElementById("modalDetalhes");
 
 let tarefaAtual = null;
 let idTarefaParaExcluir = null;
+let tarefaDetalheId = null;
+let acoesEdicao = [];
 
 // ===================================
 // INICIALIZAÇÃO DA APLICAÇÃO
@@ -159,6 +162,8 @@ function fecharTodosModais() {
   if (textoAcaoInput) textoAcaoInput.value = "";
 
   idTarefaParaExcluir = null;
+  tarefaDetalheId = null;
+  acoesEdicao = [];
 }
 
 if (overlay) {
@@ -363,6 +368,12 @@ function inserirTarefas(tarefas) {
         <h5>${tarefa.titulo}</h5>
         <div class="card-actions-top">
           <box-icon 
+            name="expand-alt" 
+            class="expand-btn" 
+            onclick="abrirModalDetalhes(${tarefa.id})"
+            title="Expandir e editar">
+          </box-icon>
+          <box-icon 
             name="pin" 
             type="${tarefa.fixada ? 'solid' : 'regular'}"
             class="pin-btn ${tarefa.fixada ? 'active' : ''}" 
@@ -565,6 +576,7 @@ function alternarFixar(id) {
 
   if (tarefa) {
     tarefa.fixada = !tarefa.fixada;
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
   }
@@ -583,6 +595,7 @@ function alterarPrioridade(id, novaPrioridade) {
 
   if (tarefa) {
     tarefa.prioridade = novaPrioridade;
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
   }
@@ -594,6 +607,7 @@ function alterarStatusProgresso(id, novoStatus) {
 
   if (tarefa) {
     tarefa.statusProgresso = novoStatus;
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
   }
@@ -605,6 +619,12 @@ function alterarStatus(id, concluida) {
 
   if (tarefa) {
     tarefa.concluida = concluida;
+    if (concluida) {
+      tarefa.concluidaEm = new Date().toISOString();
+    } else {
+      delete tarefa.concluidaEm;
+    }
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
   }
@@ -617,6 +637,7 @@ function salvarObservacao(id) {
 
   if (tarefa && inputObs) {
     tarefa.observacao = inputObs.value.trim();
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
     exibirMensagemObservacao("Observação salva com sucesso!");
@@ -639,8 +660,10 @@ function salvarNovaAcao(event) {
     if (!tarefa.acoes) tarefa.acoes = [];
     tarefa.acoes.push({
       id: Date.now(),
-      texto: texto
+      texto: texto,
+      criadaEm: new Date().toISOString()
     });
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     fecharModalAcao();
     buscarTarefas();
@@ -653,7 +676,214 @@ function removerAcao(tarefaId, acaoId) {
 
   if (tarefa && tarefa.acoes) {
     tarefa.acoes = tarefa.acoes.filter(a => a.id !== acaoId);
+    marcarAtualizada(tarefa);
     localStorage.setItem("tarefas", JSON.stringify(tarefas));
     buscarTarefas();
   }
+}
+
+// ===================================
+// MODAL DE DETALHES / EDIÇÃO DA TAREFA
+// ===================================
+function marcarAtualizada(tarefa) {
+  tarefa.atualizadaEm = new Date().toISOString();
+}
+
+function formatarDataHora(isoString) {
+  if (!isoString) return "—";
+  const data = new Date(isoString);
+  if (isNaN(data)) return "—";
+
+  const parteData = data.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  });
+  const parteHora = data.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  return `${parteData} às ${parteHora}`;
+}
+
+// Ações antigas não tinham data própria: o id delas era Date.now(), então serve de data de inclusão.
+function obterDataAcao(acao) {
+  if (acao.criadaEm) return acao.criadaEm;
+  const data = new Date(acao.id);
+  return isNaN(data) ? null : data.toISOString();
+}
+
+function definirDropdown(selectId, valor) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+
+  select.value = valor;
+
+  const dropdown = select.parentElement.querySelector(".dropdown-custom");
+  if (!dropdown) return;
+
+  dropdown.querySelectorAll(".dropdown-item").forEach(item => {
+    const ativo = item.getAttribute("data-value") === valor;
+    item.classList.toggle("ativo", ativo);
+
+    if (ativo) {
+      const rotulo = dropdown.querySelector(".dropdown-trigger span");
+      if (rotulo) rotulo.innerText = item.textContent.trim();
+    }
+  });
+}
+
+function abrirModalDetalhes(id) {
+  const tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+  const tarefa = tarefas.find(t => t.id === id);
+  if (!tarefa) return;
+
+  fecharTodosModais();
+
+  tarefaDetalheId = id;
+  acoesEdicao = (tarefa.acoes || []).map(acao => ({
+    id: acao.id,
+    texto: acao.texto,
+    criadaEm: obterDataAcao(acao)
+  }));
+
+  document.getElementById("infoCriadaEm").innerText = formatarDataHora(tarefa.criadaEm);
+  document.getElementById("infoAtualizadaEm").innerText = tarefa.atualizadaEm
+    ? formatarDataHora(tarefa.atualizadaEm)
+    : "Sem alterações";
+  document.getElementById("infoConcluidaEm").innerText = tarefa.concluida
+    ? (tarefa.concluidaEm ? formatarDataHora(tarefa.concluidaEm) : "Não registrado")
+    : "—";
+  document.getElementById("infoFixada").innerText = tarefa.fixada ? "Sim" : "Não";
+
+  document.getElementById("editTitulo").value = tarefa.titulo;
+  definirDropdown("editPrioridade", tarefa.prioridade);
+  definirDropdown("editStatus", tarefa.statusProgresso || "pendente");
+  document.getElementById("editConcluida").checked = !!tarefa.concluida;
+  document.getElementById("editDescricao").value = tarefa.descricao;
+  document.getElementById("editObservacao").value = tarefa.observacao || "";
+  document.getElementById("novaAcaoDetalhe").value = "";
+
+  renderizarAcoesDetalhe();
+
+  modalDetalhes.scrollTop = 0;
+  overlay.classList.add("active");
+  modalDetalhes.classList.add("active");
+}
+
+function fecharModalDetalhes() {
+  fecharTodosModais();
+}
+
+function renderizarAcoesDetalhe() {
+  const container = document.getElementById("listaAcoesDetalhe");
+  container.innerHTML = "";
+
+  document.getElementById("infoTotalAcoes").innerText = acoesEdicao.length;
+
+  if (acoesEdicao.length === 0) {
+    const vazio = document.createElement("p");
+    vazio.className = "detalhe-vazio";
+    vazio.textContent = "Nenhuma ação registrada.";
+    container.appendChild(vazio);
+    return;
+  }
+
+  acoesEdicao.forEach(acao => {
+    const item = document.createElement("div");
+    item.className = "acao-detalhe";
+
+    const linha = document.createElement("div");
+    linha.className = "acao-detalhe-linha";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = acao.texto;
+    input.setAttribute("aria-label", "Texto da ação");
+    input.addEventListener("input", () => {
+      acao.texto = input.value;
+    });
+
+    const lixeira = document.createElement("box-icon");
+    lixeira.setAttribute("name", "trash-alt");
+    lixeira.setAttribute("title", "Remover ação");
+    lixeira.className = "trash-btn";
+    lixeira.style.width = "16px";
+    lixeira.style.height = "16px";
+    lixeira.addEventListener("click", () => {
+      acoesEdicao = acoesEdicao.filter(a => a.id !== acao.id);
+      renderizarAcoesDetalhe();
+    });
+
+    linha.appendChild(input);
+    linha.appendChild(lixeira);
+
+    const data = document.createElement("span");
+    data.className = "data-registro";
+    data.textContent = `Incluída em ${formatarDataHora(acao.criadaEm)}`;
+
+    item.appendChild(linha);
+    item.appendChild(data);
+    container.appendChild(item);
+  });
+}
+
+function adicionarAcaoDetalhe() {
+  const input = document.getElementById("novaAcaoDetalhe");
+  const texto = input.value.trim();
+  if (!texto) return;
+
+  let id = Date.now();
+  while (acoesEdicao.some(a => a.id === id)) id++;
+
+  acoesEdicao.push({ id, texto, criadaEm: new Date().toISOString() });
+  input.value = "";
+  renderizarAcoesDetalhe();
+}
+
+function salvarEdicaoTarefa(event) {
+  event.preventDefault();
+  if (tarefaDetalheId === null) return;
+
+  const tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+  const tarefa = tarefas.find(t => t.id === tarefaDetalheId);
+  if (!tarefa) return;
+
+  const novoTitulo = document.getElementById("editTitulo").value.trim();
+  const novaDescricao = document.getElementById("editDescricao").value.trim();
+
+  if (!novoTitulo || !novaDescricao) {
+    alert("Preencha todos os campos obrigatórios.");
+    return;
+  }
+
+  // Se o usuário digitou uma ação e não clicou em "+ Nova ação", ela não se perde.
+  adicionarAcaoDetalhe();
+
+  const concluida = document.getElementById("editConcluida").checked;
+
+  tarefa.titulo = novoTitulo;
+  tarefa.prioridade = document.getElementById("editPrioridade").value;
+  tarefa.statusProgresso = document.getElementById("editStatus").value;
+  tarefa.descricao = novaDescricao;
+  tarefa.observacao = document.getElementById("editObservacao").value.trim();
+
+  if (concluida && !tarefa.concluida) {
+    tarefa.concluidaEm = new Date().toISOString();
+  } else if (!concluida) {
+    delete tarefa.concluidaEm;
+  }
+  tarefa.concluida = concluida;
+
+  tarefa.acoes = acoesEdicao
+    .filter(a => a.texto.trim())
+    .map(a => ({ id: a.id, texto: a.texto.trim(), criadaEm: a.criadaEm }));
+
+  marcarAtualizada(tarefa);
+  localStorage.setItem("tarefas", JSON.stringify(tarefas));
+
+  fecharModalDetalhes();
+  buscarTarefas();
+  exibirMensagemObservacao("Tarefa atualizada com sucesso!");
 }
