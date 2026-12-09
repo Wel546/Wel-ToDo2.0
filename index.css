@@ -241,15 +241,20 @@ header input {
 }
 
 #tarefas ul {
+  --colunas: 3;
   margin-top: 24px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--colunas), minmax(0, 1fr));
   gap: 16px;
-  justify-content: flex-start;
+  align-items: start;
+}
+
+#tarefas ul > p {
+  grid-column: 1 / -1;
 }
 
 #tarefas ul li {
-  width: calc(33.333% - 11px);
+  min-width: 0;
   padding: 16px;
   background-color: var(--card-bg);
   border-radius: 8px;
@@ -508,7 +513,7 @@ body.dark-theme .status-select.em_andamento {
 }
 
 .concluida .card-header h5,
-.concluida #desc {
+.concluida .desc {
   text-decoration: line-through;
 }
 
@@ -575,7 +580,7 @@ body.dark-theme .status-select.em_andamento {
   filter: brightness(0.9);
 }
 
-#desc {
+.desc {
   white-space: pre-wrap;
   font-size: 14px;
   color: var(--text-color);
@@ -843,6 +848,176 @@ hr {
   }
 }
 
+/* ===================================
+   SELETOR DE LAYOUT (S / M / L)
+   =================================== */
+.layout-toggle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.layout-btn {
+  width: 32px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: transparent;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.layout-btn:hover {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.layout-btn.ativo {
+  background-color: var(--card-bg);
+  color: var(--primary-color);
+}
+
+/* ===================================
+   NÍVEIS DE INFORMAÇÃO DOS CARDS
+   S: essencial | M: + .info-m | L: + .info-m e .info-l
+   =================================== */
+#lista.layout-s .info-m,
+#lista.layout-s .info-l,
+#lista.layout-m .info-l {
+  display: none !important;
+}
+
+.status-concluida {
+  display: none;
+}
+
+.bloco-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* M: descrição resumida em 3 linhas */
+#lista.layout-m .desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* S: card compacto */
+#lista.layout-s li {
+  padding: 10px 12px;
+  gap: 4px;
+}
+
+#lista.layout-s .card-header h5 {
+  font-size: 14px;
+}
+
+#lista.layout-s .badge-container {
+  margin: 0;
+}
+
+#lista.layout-s .checkbox-container {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* ===================================
+   CHECKLIST
+   =================================== */
+.barra-progresso {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--border-color);
+  overflow: hidden;
+}
+
+.barra-progresso-preenchimento {
+  height: 100%;
+  border-radius: 3px;
+  background-color: var(--primary-color);
+  transition: width 0.2s ease;
+}
+
+/* Resumo no card (M e L) */
+.checklist-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0;
+}
+
+.checklist-linha-resumo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.checklist-icone {
+  fill: var(--text-muted);
+}
+
+/* Itens marcáveis no card (layout L) */
+.checklist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.checklist-card-item {
+  margin: 0;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.checklist-card-item.feito span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Itens no modal expandido */
+.modal-detalhes .barra-progresso {
+  margin-bottom: 12px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.modal form .checklist-item .checkbox-container {
+  margin: 0;
+}
+
+.modal form .checklist-item input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.checklist-item.feito input[type="text"] {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.detalhes-titulo-secao #progressoChecklist {
+  font-weight: normal;
+}
+
 footer {
   margin: 40px 0 20px 0;
   text-align: center;
@@ -850,15 +1025,15 @@ footer {
 }
 
 @media (max-width: 900px) {
-  #tarefas ul li {
-    width: calc(50% - 8px);
-  }
+  #tarefas ul.layout-s { --colunas: 3; }
+  #tarefas ul.layout-m { --colunas: 2; }
+  #tarefas ul.layout-l { --colunas: 2; }
 }
 
 @media (max-width: 600px) {
-  #tarefas ul li {
-    width: 100%;
-  }
+  #tarefas ul.layout-s { --colunas: 2; }
+  #tarefas ul.layout-m { --colunas: 1; }
+  #tarefas ul.layout-l { --colunas: 1; }
 
   .controles-filtros {
     flex-direction: column;
@@ -934,4 +1109,4 @@ box-icon:focus,
 /* Remove a caixa de destaque azul ao tocar em telas mobile / touch */
 * {
   -webkit-tap-highlight-color: transparent !important;
-}
+}

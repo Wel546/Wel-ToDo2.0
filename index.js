@@ -22,12 +22,14 @@ let tarefaAtual = null;
 let idTarefaParaExcluir = null;
 let tarefaDetalheId = null;
 let acoesEdicao = [];
+let checklistEdicao = [];
 
 // ===================================
 // INICIALIZAÇÃO DA APLICAÇÃO
 // ===================================
 document.addEventListener("DOMContentLoaded", () => {
   carregarPreferenciaAparencia();
+  carregarLayout();
   inicializarDropdownsCustomizados();
   buscarTarefas();
 });
@@ -164,6 +166,7 @@ function fecharTodosModais() {
   idTarefaParaExcluir = null;
   tarefaDetalheId = null;
   acoesEdicao = [];
+  checklistEdicao = [];
 }
 
 if (overlay) {
@@ -273,6 +276,33 @@ function carregarPreferenciaAparencia() {
 }
 
 // ===================================
+// LAYOUT DOS CARDS (S / M / L)
+// ===================================
+// S = só o essencial | M = + status, data, descrição resumida e progresso do checklist
+// L = tudo (descrição completa, observação, ações, barra de progresso)
+const CHAVE_LAYOUT = "layout_wel_todo";
+const LAYOUTS_VALIDOS = ["s", "m", "l"];
+
+function definirLayout(tamanho, salvar = true) {
+  if (!LAYOUTS_VALIDOS.includes(tamanho)) tamanho = "m";
+
+  lista.classList.remove(...LAYOUTS_VALIDOS.map(l => `layout-${l}`));
+  lista.classList.add(`layout-${tamanho}`);
+
+  document.querySelectorAll(".layout-btn").forEach(btn => {
+    const ativo = btn.dataset.layout === tamanho;
+    btn.classList.toggle("ativo", ativo);
+    btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+  });
+
+  if (salvar) localStorage.setItem(CHAVE_LAYOUT, tamanho);
+}
+
+function carregarLayout() {
+  definirLayout(localStorage.getItem(CHAVE_LAYOUT) || "m", false);
+}
+
+// ===================================
 // LÓGICA DAS TAREFAS
 // ===================================
 function buscarTarefas() {
@@ -363,6 +393,37 @@ function inserirTarefas(tarefas) {
 
     const rotuloStatus = stProgresso === "em_andamento" ? "ꆜ Em andamento" : "⌬ Pendente";
 
+    // Resumo do checklist (os itens em si só aparecem no modal expandido)
+    const checklist = tarefa.checklist || [];
+    const totalItens = checklist.length;
+    const itensFeitos = checklist.filter(item => item.feito).length;
+    const percentual = totalItens ? Math.round((itensFeitos / totalItens) * 100) : 0;
+
+    const resumoChecklist = totalItens ? `
+      <div class="checklist-resumo info-m">
+        <div class="checklist-linha-resumo">
+          <box-icon name="list-check" size="xs" class="checklist-icone"></box-icon>
+          <span>${itensFeitos}/${totalItens} itens</span>
+        </div>
+        <div class="barra-progresso info-l">
+          <div class="barra-progresso-preenchimento" style="width: ${percentual}%;"></div>
+        </div>
+        <div class="checklist-card info-l">
+          ${checklist.map(item => `
+            <div class="checkbox-container checklist-card-item ${item.feito ? "feito" : ""}">
+              <input
+                type="checkbox"
+                ${item.feito ? "checked" : ""}
+                onchange="alternarItemChecklist(${tarefa.id}, ${item.id}, this.checked)"
+              >
+              <span>${escaparHtml(item.texto)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    // Classes info-m / info-l: visíveis só nos layouts M e L (ver CSS)
     li.innerHTML = `
       <div class="card-header">
         <h5>${tarefa.titulo}</h5>
@@ -421,11 +482,12 @@ function inserirTarefas(tarefas) {
           </div>
         </div>
 
-        <span class="data-registro">Criado: ${formatarData(tarefa.criadaEm)}</span>
+        <span class="data-registro info-m">Criado: ${formatarData(tarefa.criadaEm)}</span>
+        ${tarefa.atualizadaEm ? `<span class="data-registro info-l">Atualizado: ${formatarData(tarefa.atualizadaEm)}</span>` : ""}
       </div>
 
       <!-- DROPDOWN CUSTOMIZADO DE STATUS DE PROGRESSO -->
-      <div class="status-select-container" style="display: ${tarefa.concluida ? 'none' : 'block'};">
+      <div class="status-select-container info-m ${tarefa.concluida ? 'status-concluida' : ''}">
         <div class="dropdown-custom dropdown-card">
           <div class="dropdown-trigger">
             <span>${rotuloStatus}</span>
@@ -459,46 +521,52 @@ function inserirTarefas(tarefas) {
         <span>Concluída</span>
       </div>
 
-      <h5 style="font-size: 13px; color: var(--text-muted);">Descrição</h5>
-      <p id="desc">${tarefa.descricao}</p>
+      ${resumoChecklist}
 
-      <hr>
+      <div class="bloco-card info-m">
+        <h5 style="font-size: 13px; color: var(--text-muted);">Descrição</h5>
+        <p class="desc">${tarefa.descricao}</p>
+      </div>
 
-      <h5 style="font-size: 13px; color: var(--text-muted);">Observação:</h5>
-      <input
-        class="obs-input"
-        id="obs-${tarefa.id}"
-        type="text"
-        value="${tarefa.observacao || ""}"
-      >
-      <button
-        class="salvar-btn"
-        onclick="salvarObservacao(${tarefa.id})">
-        Salvar observação
-      </button>
+      <div class="bloco-card info-l">
+        <hr>
 
-      <hr>
+        <h5 style="font-size: 13px; color: var(--text-muted);">Observação:</h5>
+        <input
+          class="obs-input"
+          id="obs-${tarefa.id}"
+          type="text"
+          value="${tarefa.observacao || ""}"
+        >
+        <button
+          class="salvar-btn"
+          onclick="salvarObservacao(${tarefa.id})">
+          Salvar observação
+        </button>
 
-      <h5 style="font-size: 13px; color: var(--text-muted);">Ações realizadas:</h5>
-      <section class="acoes">
-        ${(tarefa.acoes || []).map(acao => `
-          <div class="acao-item">
-            <span>• ${acao.texto}</span>
-            <box-icon
-              class="trash-btn"
-              name="trash-alt"
-              style="width:16px; height:16px;"
-              onclick="removerAcao(${tarefa.id}, ${acao.id})">
-            </box-icon>
-          </div>
-        `).join("")}
-      </section>
+        <hr>
 
-      <button
-        class="salvar-btn"
-        onclick="abrirModalAcao(${tarefa.id})">
-        + Nova ação
-      </button>
+        <h5 style="font-size: 13px; color: var(--text-muted);">Ações realizadas:</h5>
+        <section class="acoes">
+          ${(tarefa.acoes || []).map(acao => `
+            <div class="acao-item">
+              <span>• ${acao.texto}</span>
+              <box-icon
+                class="trash-btn"
+                name="trash-alt"
+                style="width:16px; height:16px;"
+                onclick="removerAcao(${tarefa.id}, ${acao.id})">
+              </box-icon>
+            </div>
+          `).join("")}
+        </section>
+
+        <button
+          class="salvar-btn"
+          onclick="abrirModalAcao(${tarefa.id})">
+          + Nova ação
+        </button>
+      </div>
     `;
 
     lista.appendChild(li);
@@ -587,6 +655,28 @@ function deletarTarefa(id) {
   tarefas = tarefas.filter(t => t.id !== id);
   localStorage.setItem("tarefas", JSON.stringify(tarefas));
   buscarTarefas();
+}
+
+function escaparHtml(texto) {
+  return String(texto)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Marca/desmarca um item do checklist direto no card (layout L)
+function alternarItemChecklist(tarefaId, itemId, feito) {
+  const tarefas = JSON.parse(localStorage.getItem("tarefas")) || [];
+  const tarefa = tarefas.find(t => t.id === tarefaId);
+  const item = tarefa && (tarefa.checklist || []).find(i => i.id === itemId);
+
+  if (item) {
+    item.feito = feito;
+    marcarAtualizada(tarefa);
+    localStorage.setItem("tarefas", JSON.stringify(tarefas));
+    buscarTarefas();
+  }
 }
 
 function alterarPrioridade(id, novaPrioridade) {
@@ -765,7 +855,15 @@ function abrirModalDetalhes(id) {
   document.getElementById("editObservacao").value = tarefa.observacao || "";
   document.getElementById("novaAcaoDetalhe").value = "";
 
+  checklistEdicao = (tarefa.checklist || []).map(item => ({
+    id: item.id,
+    texto: item.texto,
+    feito: !!item.feito
+  }));
+  document.getElementById("novoItemChecklist").value = "";
+
   renderizarAcoesDetalhe();
+  renderizarChecklistDetalhe();
 
   modalDetalhes.scrollTop = 0;
   overlay.classList.add("active");
@@ -842,6 +940,102 @@ function adicionarAcaoDetalhe() {
   renderizarAcoesDetalhe();
 }
 
+// ===================================
+// CHECKLIST (SÓ NO MODAL EXPANDIDO)
+// ===================================
+function atualizarProgressoChecklist() {
+  const total = checklistEdicao.length;
+  const feitos = checklistEdicao.filter(item => item.feito).length;
+
+  const rotulo = document.getElementById("progressoChecklist");
+  const barra = document.getElementById("barraChecklist");
+  const trilho = barra.parentElement;
+
+  rotulo.innerText = total ? `${feitos} de ${total} concluídos` : "";
+  trilho.style.display = total ? "block" : "none";
+  barra.style.width = total ? `${Math.round((feitos / total) * 100)}%` : "0%";
+}
+
+function renderizarChecklistDetalhe() {
+  const container = document.getElementById("listaChecklistDetalhe");
+  container.innerHTML = "";
+
+  if (checklistEdicao.length === 0) {
+    const vazio = document.createElement("p");
+    vazio.className = "detalhe-vazio";
+    vazio.textContent = "Nenhum item no checklist.";
+    container.appendChild(vazio);
+    atualizarProgressoChecklist();
+    return;
+  }
+
+  checklistEdicao.forEach(item => {
+    const linha = document.createElement("div");
+    linha.className = "checklist-item" + (item.feito ? " feito" : "");
+
+    const caixa = document.createElement("div");
+    caixa.className = "checkbox-container";
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = item.feito;
+    check.setAttribute("aria-label", "Item concluído");
+    check.addEventListener("change", () => {
+      item.feito = check.checked;
+      linha.classList.toggle("feito", item.feito);
+      atualizarProgressoChecklist();
+    });
+    caixa.appendChild(check);
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = item.texto;
+    input.setAttribute("aria-label", "Texto do item");
+    input.addEventListener("input", () => {
+      item.texto = input.value;
+    });
+    // Enter não deve enviar o formulário inteiro (e fechar o modal)
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("novoItemChecklist").focus();
+      }
+    });
+
+    const lixeira = document.createElement("box-icon");
+    lixeira.setAttribute("name", "trash-alt");
+    lixeira.setAttribute("title", "Remover item");
+    lixeira.className = "trash-btn";
+    lixeira.style.width = "16px";
+    lixeira.style.height = "16px";
+    lixeira.addEventListener("click", () => {
+      checklistEdicao = checklistEdicao.filter(i => i.id !== item.id);
+      renderizarChecklistDetalhe();
+    });
+
+    linha.appendChild(caixa);
+    linha.appendChild(input);
+    linha.appendChild(lixeira);
+    container.appendChild(linha);
+  });
+
+  atualizarProgressoChecklist();
+}
+
+function adicionarItemChecklist() {
+  const input = document.getElementById("novoItemChecklist");
+  const texto = input.value.trim();
+  if (!texto) return;
+
+  let id = Date.now();
+  while (checklistEdicao.some(i => i.id === id)) id++;
+
+  checklistEdicao.push({ id, texto, feito: false });
+  input.value = "";
+  renderizarChecklistDetalhe();
+  input.focus();
+}
+
 function salvarEdicaoTarefa(event) {
   event.preventDefault();
   if (tarefaDetalheId === null) return;
@@ -860,6 +1054,7 @@ function salvarEdicaoTarefa(event) {
 
   // Se o usuário digitou uma ação e não clicou em "+ Nova ação", ela não se perde.
   adicionarAcaoDetalhe();
+  adicionarItemChecklist();
 
   const concluida = document.getElementById("editConcluida").checked;
 
@@ -879,6 +1074,10 @@ function salvarEdicaoTarefa(event) {
   tarefa.acoes = acoesEdicao
     .filter(a => a.texto.trim())
     .map(a => ({ id: a.id, texto: a.texto.trim(), criadaEm: a.criadaEm }));
+
+  tarefa.checklist = checklistEdicao
+    .filter(i => i.texto.trim())
+    .map(i => ({ id: i.id, texto: i.texto.trim(), feito: i.feito }));
 
   marcarAtualizada(tarefa);
   localStorage.setItem("tarefas", JSON.stringify(tarefas));
