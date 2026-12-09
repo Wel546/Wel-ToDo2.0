@@ -909,6 +909,13 @@ hr {
   overflow: hidden;
 }
 
+/* L: descrição completa, com limite de altura e rolagem */
+#lista.layout-l .desc {
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
 /* S: card compacto */
 #lista.layout-s li {
   padding: 10px 12px;
