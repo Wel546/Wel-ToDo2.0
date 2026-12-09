@@ -1226,4 +1226,52 @@ box-icon:focus,
 /* Remove a caixa de destaque azul ao tocar em telas mobile / touch */
 * {
   -webkit-tap-highlight-color: transparent !important;
-}
+}
+
+/* ===================================
+   ÁREAS NÃO EDITÁVEIS
+   Sem cursor de texto (I), sem cursor piscando e sem seleção acidental
+   =================================== */
+body {
+  cursor: default;
+}
+
+body * {
+  caret-color: transparent;
+}
+
+/* Só os campos de digitação mostram o cursor de texto */
+input,
+textarea {
+  caret-color: auto;
+  cursor: text;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"] {
+  caret-color: transparent;
+  cursor: pointer;
+}
+
+/* Elementos de interface (não são conteúdo para copiar): sem seleção de texto */
+button,
+label,
+h2,
+h3,
+.card-header h5,
+.dropdown-trigger,
+.dropdown-item,
+.seta,
+.checkbox-container,
+.data-registro,
+.detalhe-rotulo,
+.menu-topo,
+.layout-toggle,
+.cor-circulo,
+.mensagem-toast,
+.checklist-linha-resumo,
+box-icon {
+  -webkit-user-select: none;
+  user-select: none;
+}
