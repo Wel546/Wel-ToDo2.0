@@ -1275,3 +1275,40 @@ box-icon {
   -webkit-user-select: none;
   user-select: none;
 }
+
+
+/* ===================================
+   ROLAGEM DISCRETA NOS CARDS
+   Descrição, ações e checklist rolam normalmente,
+   mas a barra só aparece quando o mouse está sobre a área
+   =================================== */
+#lista .desc,
+#lista .acoes,
+#lista .checklist-card {
+  scrollbar-color: transparent transparent !important;
+}
+
+#lista .desc:hover,
+#lista .acoes:hover,
+#lista .checklist-card:hover {
+  scrollbar-color: var(--primary-color) transparent !important;
+}
+
+/* Navegadores que ainda usam a barra do WebKit */
+#lista .desc::-webkit-scrollbar-track,
+#lista .acoes::-webkit-scrollbar-track,
+#lista .checklist-card::-webkit-scrollbar-track {
+  background-color: transparent !important;
+}
+
+#lista .desc::-webkit-scrollbar-thumb,
+#lista .acoes::-webkit-scrollbar-thumb,
+#lista .checklist-card::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+}
+
+#lista .desc:hover::-webkit-scrollbar-thumb,
+#lista .acoes:hover::-webkit-scrollbar-thumb,
+#lista .checklist-card:hover::-webkit-scrollbar-thumb {
+  background-color: var(--primary-color) !important;
+}
