@@ -916,6 +916,19 @@ hr {
   padding-right: 6px;
 }
 
+/* L: ações realizadas com limite de altura e rolagem */
+#lista .acoes {
+  max-height: 140px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+#lista .acao-item {
+  flex-shrink: 0;
+  gap: 8px;
+  word-break: break-word;
+}
+
 /* S: card compacto */
 #lista.layout-s li {
   padding: 10px 12px;
