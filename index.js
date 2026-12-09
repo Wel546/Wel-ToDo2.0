@@ -276,6 +276,43 @@ function carregarPreferenciaAparencia() {
 }
 
 // ===================================
+// MENU LATERAL (ABRIR / FECHAR)
+// ===================================
+const menuLateral = document.getElementById("menuLateral");
+const menuOverlay = document.getElementById("menuOverlay");
+const menuBtn = document.getElementById("menuBtn");
+
+function abrirMenuLateral() {
+  menuLateral.classList.add("active");
+  menuOverlay.classList.add("active");
+  menuLateral.setAttribute("aria-hidden", "false");
+  menuBtn.setAttribute("aria-expanded", "true");
+}
+
+function fecharMenuLateral() {
+  menuLateral.classList.remove("active");
+  menuOverlay.classList.remove("active");
+  menuLateral.setAttribute("aria-hidden", "true");
+  menuBtn.setAttribute("aria-expanded", "false");
+  document.querySelectorAll("#menuLateral .dropdown-custom").forEach(d => d.classList.remove("ativo"));
+}
+
+function alternarMenuLateral() {
+  if (menuLateral.classList.contains("active")) {
+    fecharMenuLateral();
+  } else {
+    abrirMenuLateral();
+  }
+}
+
+// Esc fecha o menu lateral
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menuLateral.classList.contains("active")) {
+    fecharMenuLateral();
+  }
+});
+
+// ===================================
 // LAYOUT DOS CARDS (S / M / L)
 // ===================================
 // S = só o essencial | M = + status, data, descrição resumida e progresso do checklist

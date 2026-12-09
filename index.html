@@ -8,22 +8,42 @@
 </head>
 <body>
 
-  <header>
-    <div class="header-container">
-      <div class="header-top">
-        <input
-          type="text"
-          id="busca"
-          placeholder="Pesquisar por título ou descrição..."
-          onkeyup="buscarTarefas()"
-        >
-        <!-- Botão para abrir modal de aparência -->
-        <button class="tema-btn" onclick="abrirModalAparencia()" title="Personalizar Apaparência">
-          <box-icon name='palette' color='white'></box-icon>
-        </button>
-      </div>
-      
+  <!-- Botão flutuante para abrir/fechar o menu lateral -->
+  <button
+    type="button"
+    class="menu-btn"
+    id="menuBtn"
+    onclick="alternarMenuLateral()"
+    title="Menu"
+    aria-label="Abrir menu lateral"
+    aria-controls="menuLateral"
+    aria-expanded="false"
+  >
+    <box-icon name='menu' color='white'></box-icon>
+  </button>
+
+  <!-- Fundo escurecido do menu lateral -->
+  <div id="menuOverlay" onclick="fecharMenuLateral()"></div>
+
+  <!-- Menu lateral: busca, filtros, ordenação, layout dos cards e aparência -->
+  <aside id="menuLateral" aria-label="Menu lateral" aria-hidden="true">
+    <div class="menu-topo">
+      <h3>Menu</h3>
+      <box-icon name='x-circle' onclick="fecharMenuLateral()" title="Fechar menu"></box-icon>
+    </div>
+
       <div class="controles-filtros">
+        <!-- Busca -->
+        <div class="filtro-grupo">
+          <label for="busca">Pesquisar:</label>
+          <input
+            type="text"
+            id="busca"
+            placeholder="Título ou descrição..."
+            onkeyup="buscarTarefas()"
+          >
+        </div>
+
         <div class="filtro-grupo">
           <label for="ordenarPor">Ordenar por:</label>
           <!-- Select Nativo (Invisível) -->
@@ -108,9 +128,14 @@
           </div>
         </div>
 
+        <!-- Aparência -->
+        <button type="button" class="menu-aparencia-btn" onclick="fecharMenuLateral(); abrirModalAparencia();">
+          <box-icon name='palette' color='white'></box-icon>
+          Aparência e estilo
+        </button>
+
       </div>
-    </div>
-  </header>
+  </aside>
 
   <main>
 

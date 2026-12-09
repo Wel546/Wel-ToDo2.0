@@ -41,44 +41,18 @@ body {
 }
 
 /* ===================================
-   CABEÇALHO COM SOMBRA NA COR PRIMÁRIA
+   BUSCA (dentro do menu lateral)
    =================================== */
-header {
-  background-color: var(--primary-color);
-  padding: 16px 20px;
-  box-shadow: 0 4px 15px var(--primary-color);
-  position: relative;
-  z-index: 10;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.header-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.header-top {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-header input {
+#busca {
   width: 100%;
   height: 40px;
   padding: 0 15px;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 14px;
   text-align: left;
   background-color: var(--card-bg);
   color: var(--text-color);
   border: 1px solid var(--border-color);
-}
-
-#busca {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -87,31 +61,10 @@ header input {
   box-shadow: 0 0 0 2px rgba(27, 118, 221, 0.15);
 }
 
-.tema-btn {
-  background-color: transparent;
-  cursor: pointer;
-  padding: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: fill 0.2s ease;
-}
-
-.tema-btn box-icon,
-.tema-btn {
-  transition: fill 0.3s ease, filter 0.3s ease, transform 0.2s ease !important;
-}
-
-.tema-btn:hover box-icon {
-  fill: var(--primary-hover) !important;
-  filter: brightness(0.85);
-  transform: scale(1.1);
-}
-
 .controles-filtros {
   display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .filtro-grupo {
@@ -206,7 +159,7 @@ header input {
 }
 
 #tarefas {
-  padding: 40px 20px;
+  padding: 68px 20px 40px;
   max-width: 1200px;
   margin: 0 auto;
 }
@@ -846,6 +799,150 @@ hr {
   .detalhes-info {
     grid-template-columns: 1fr;
   }
+}
+
+/* ===================================
+   MENU LATERAL (filtros, ordenação e layout)
+   =================================== */
+/* Botão flutuante que abre o menu (a tela fica só com as tarefas) */
+.menu-btn {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 800;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.menu-btn:hover {
+  background-color: var(--primary-hover);
+  transform: scale(1.05);
+}
+
+/* Botão de aparência no fim do menu */
+.menu-aparencia-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.2s ease;
+}
+
+.menu-aparencia-btn:hover {
+  background-color: var(--primary-hover);
+}
+
+#menuOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background-color: rgba(0, 0, 0, 0.4);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+#menuOverlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#menuLateral {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 320px;
+  max-width: 85vw;
+  padding: 20px;
+  z-index: 950;
+  overflow-y: auto;
+  background-color: var(--card-bg);
+  color: var(--text-color);
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.25s ease, visibility 0.25s ease, background-color 0.3s ease;
+}
+
+#menuLateral.active {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+#menuLateral .menu-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+#menuLateral .menu-topo h3 {
+  font-size: 20px;
+  color: var(--primary-color);
+}
+
+#menuLateral .menu-topo box-icon {
+  fill: var(--primary-color);
+  cursor: pointer;
+  transition: fill 0.2s ease;
+}
+
+#menuLateral .menu-topo box-icon:hover {
+  fill: var(--primary-hover);
+}
+
+/* Cada filtro: rótulo em cima, controle ocupando toda a largura */
+#menuLateral .filtro-grupo {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  color: var(--text-color);
+  font-size: 12px;
+}
+
+#menuLateral .dropdown-custom {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Seletor S / M / L dentro do menu */
+#menuLateral .layout-toggle {
+  background-color: var(--border-color);
+}
+
+#menuLateral .layout-btn {
+  flex: 1;
+  color: var(--text-color);
+}
+
+#menuLateral .layout-btn:hover {
+  background-color: rgba(128, 128, 128, 0.25);
+}
+
+#menuLateral .layout-btn.ativo {
+  background-color: var(--primary-color);
+  color: #ffffff;
 }
 
 /* ===================================
